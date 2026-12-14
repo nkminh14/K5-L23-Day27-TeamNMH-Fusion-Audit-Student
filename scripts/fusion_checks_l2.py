@@ -17,12 +17,14 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from day27_geometry import points_in_box, project_box, read_pcd_xyz, velo_to_cam
+from day27_geometry import euler_xyz, points_in_box, project_box, read_pcd_xyz, velo_to_cam
 
 DEFAULTS = {
     "calib_deg": 0.5, "calib_min_frames": 3, "moving_px": 6.0, "moving_speed_ms": 1.0,
     "size_cv": 0.05, "yaw_jump_deg": 120, "v_max_car_ms": 50, "no_support_frames": 3,
     "min_points": 10, "match_gate_px": 120,
+    "min_lidar_span_ratio": 0.85, "max_ground_offset_m": 0.30,
+    "min_point_retain_ratio": 0.30, "max_accel_ms2": 150.0, "max_len_width_ratio": 3.4,
     "car_size_range": {"l": [3.0, 6.0], "w": [1.4, 2.3], "h": [1.2, 2.2]},
     "rules_on": ["calib_step", "moving_only", "size_plausible", "size_drift", "implied_speed", "no_support"],
 }
@@ -201,6 +203,111 @@ def no_support(ctx):
                 bad.append(row["frame"])
         for start, end in runs(bad, th["no_support_frames"]):
             out.append(flag(ctx, "support", "no_support", f"< {th['min_points']} pts", "", tid, start, end))
+    return out
+
+
+@rule("lidar_span_mismatch")
+def lidar_span_mismatch(ctx):
+    """Branch B rule 1: cuboid with valid LiDAR support stretches far beyond longitudinal point span."""
+    th, out = ctx["th"], []
+    clouds = {}
+    min_ratio = th.get("min_lidar_span_ratio", 0.85)
+    for tid, rows in ctx["tracks"].items():
+        bad, ratios = [], {}
+        for row in rows:
+            if row["frame"] not in clouds:
+                clouds[row["frame"]] = read_pcd_xyz(ctx["dir"] / f"lidar/{row['frame']:06d}.pcd")
+            cloud = clouds[row["frame"]]
+            above = cloud[cloud[:, 2] > row["z"] - row["h"] / 2 + 0.2]
+            if points_in_box(above, row) >= th["min_points"]:
+                local = (above - [row["x"], row["y"], row["z"]]) @ euler_xyz(0.0, 0.0, row["yaw"])
+                half = np.array([row["l"], row["w"], row["h"]]) / 2 + 0.1
+                inside = local[(np.abs(local) <= half).all(1)]
+                if len(inside):
+                    ratio = float((inside[:, 0].max() - inside[:, 0].min()) / max(row["l"], 1e-6))
+                    if ratio < min_ratio:
+                        bad.append(row["frame"])
+                        ratios[row["frame"]] = ratio
+        for start, end in runs(bad, th["calib_min_frames"]):
+            med_r = float(np.median([ratios[f] for f in range(start, end + 1) if f in ratios]))
+            out.append(flag(ctx, "label", "lidar_span_mismatch", f"span/l={med_r:.2f}", "", tid, start, end))
+    return out
+
+
+@rule("floating_box")
+def floating_box(ctx):
+    """Custom rule 2: cuboid bottom face floating above or sunken below road plane z = -1.8 m."""
+    th, out = ctx["th"], []
+    max_off = th.get("max_ground_offset_m", 0.30)
+    for tid, rows in ctx["tracks"].items():
+        offsets = {r["frame"]: (r["z"] - r["h"] / 2) - (-1.8) for r in rows}
+        bad = [f for f, off in offsets.items() if abs(off) > max_off]
+        for start, end in runs(bad, 2):
+            worst = max((offsets[f] for f in range(start, end + 1)), key=abs)
+            out.append(flag(ctx, "label", "floating_box", f"dz={worst:+.2f} m", "", tid, start, end))
+    return out
+
+
+@rule("point_drop")
+def point_drop(ctx):
+    """Custom rule 3: LiDAR support inside a track drops below 30% of its first-3-frame median."""
+    th, out = ctx["th"], []
+    clouds = {}
+    min_ret = th.get("min_point_retain_ratio", 0.30)
+    for tid, rows in ctx["tracks"].items():
+        if len(rows) < 4:
+            continue
+        counts = {}
+        for row in rows:
+            if row["frame"] not in clouds:
+                clouds[row["frame"]] = read_pcd_xyz(ctx["dir"] / f"lidar/{row['frame']:06d}.pcd")
+            cloud = clouds[row["frame"]]
+            above = cloud[cloud[:, 2] > row["z"] - row["h"] / 2 + 0.2]
+            counts[row["frame"]] = points_in_box(above, row)
+        ref = float(np.median([counts[r["frame"]] for r in rows[:3]]))
+        if ref < th["min_points"]:
+            continue
+        bad = [f for f, c in counts.items() if c >= th["min_points"] and (c / ref) < min_ret]
+        for start, end in runs(bad, th["no_support_frames"]):
+            low = min(counts[f] / ref for f in range(start, end + 1))
+            out.append(flag(ctx, "support", "point_drop", f"retain={low:.0%}", "", tid, start, end))
+    return out
+
+
+@rule("accel_spike")
+def accel_spike(ctx):
+    """Custom rule 4: 3-frame kinematic acceleration spike catching abrupt trajectory/ID jumps."""
+    th, out = ctx["th"], []
+    max_acc = th.get("max_accel_ms2", 150.0)
+    for tid, rows in ctx["tracks"].items():
+        vels, accs = [], {}
+        for a, b in zip(rows, rows[1:]):
+            if b["frame"] == a["frame"] + 1:
+                dt = max(b["t"] - a["t"], 1e-6)
+                vels.append((a["frame"], b["frame"], dt, (b["x"] - a["x"]) / dt, (b["y"] - a["y"]) / dt))
+        for v1, v2 in zip(vels, vels[1:]):
+            if v2[0] == v1[1]:
+                dt_mid = 0.5 * (v1[2] + v2[2])
+                acc = math.hypot(v2[3] - v1[3], v2[4] - v1[4]) / max(dt_mid, 1e-6)
+                if acc > max_acc:
+                    accs[v1[1]] = max(accs.get(v1[1], 0.0), acc)
+        for start, end in runs(accs):
+            peak = max(accs[f] for f in range(start, end + 1) if f in accs)
+            out.append(flag(ctx, "label", "accel_spike", f"{peak:.0f} m/s^2", "", tid, start, end))
+    return out
+
+
+@rule("aspect_ratio_odd")
+def aspect_ratio_odd(ctx):
+    """Custom rule 5: unphysical car length-to-width ratio (e.g. stretched or squashed cuboid)."""
+    th, out = ctx["th"], []
+    max_lw = th.get("max_len_width_ratio", 3.4)
+    for tid, rows in ctx["tracks"].items():
+        ratios = {r["frame"]: r["l"] / max(r["w"], 1e-6) for r in rows}
+        bad = [f for f, rw in ratios.items() if rw > max_lw or rw < 1.5]
+        for start, end in runs(bad, 2):
+            worst = max(ratios[f] for f in range(start, end + 1))
+            out.append(flag(ctx, "label", "aspect_ratio_odd", f"l/w={worst:.2f}", "", tid, start, end))
     return out
 
 

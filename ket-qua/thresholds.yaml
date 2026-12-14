@@ -1,0 +1,18 @@
+# Day 27 · ngưỡng của nhóm NKM. Mỗi dòng một lý do lấy từ phân bố track_health_01..04.csv (41 track).
+calib_deg: 0.5               # tiêu chí lô, không đổi (0.5 deg ~ 8.7 px ở tâm ảnh fx=1000)
+calib_min_frames: 3          # lý do: khử nhiễu đơn lẻ 1 frame trên seq02 sạch (cam03 f01 gap 4.48 px), giữ nguyên chuỗi lỗi thật 10-12 frame (seq01 cam03 f08-19, seq03 cam05 f00-09)
+moving_px: 5.5               # lý do: 11/12 cặp (seq,cam) sạch có độ chênh moving-static cực đại <= 4.48 px (trung vị < 1.5 px), riêng seq03 cam05 lệch đồng bộ đạt 6.28-13.79 px suốt f00-09
+moving_speed_ms: 2.0         # lý do: 41 track tách hẳn 2 cụm tốc độ: 25 xe đỗ <= 0.75 m/s và 16 xe chạy 6.77-13.36 m/s; ngưỡng 2.0 m/s nằm giữa khoảng trống [0.75, 6.77]
+size_cv: 0.045               # lý do: 38/41 track có size_cv = 0.0, 2 track hoán đổi ID (seq03 track 4,6) chỉ 0.0208-0.0210, riêng seq01 track 3 trôi chiều dài +25% vọt lên 0.1111
+yaw_jump_deg: 90             # lý do: 40/41 track có max_yaw_jump_deg = 0.0 deg, duy nhất seq03 track 2 bị lật ngược mũi xe 180.0 deg tại frame 6 và frame 10
+v_max_car_ms: 35             # lý do: tốc độ tức thời hợp lệ cao nhất trên 4 sequence là 14.07 m/s (~51 km/h), còn lỗi đổi ID seq03 track 4 & 6 nhảy vọt tới 84.5 m/s
+no_support_frames: 3         # lý do: 40/41 track luôn có >= 336 điểm LiDAR/frame, riêng box ma seq04 track 90 có 0 điểm suốt 8 frame liên tiếp (frame 4-11)
+min_points: 10
+match_gate_px: 120
+min_lidar_span_ratio: 0.85   # lý do: Luật tự viết 1 - 39/40 track có điểm LiDAR phủ 100% chiều dài hộp (1.00), chỉ seq01 track 3 (0.80 ở f10-19) và seq04 track 5 (0.50 ở f00-19) bị kéo dài dư hộp
+max_ground_offset_m: 0.30    # lý do: Luật tự viết 2 - 40/40 track thực tế chạm mặt đường z=-1.8 m với sai lệch <= 0.07 m, ngưỡng 0.30 m bắt cuboid bay hoặc chìm bất thường
+min_point_retain_ratio: 0.30 # lý do: Luật tự viết 3 - xe chạy xa dần vẫn giữ >= 60% lượng điểm đầu chuỗi (min=0.60), ngưỡng 0.30 bắt hộp trôi tuột khỏi đám mây điểm
+max_accel_ms2: 150.0         # lý do: Luật tự viết 4 - nhiễu tọa độ trên 3 frame liên tiếp của 39 track sạch tạo gia tốc biểu kiến <= 25.8 m/s^2, còn ID swap seq03 track 4 & 6 vọt lên 841-850 m/s^2
+max_len_width_ratio: 3.4     # lý do: Luật tự viết 5 - 40/41 track xe con có tỷ lệ dài/rộng l/w trong [2.22, 2.95], riêng hộp kéo giãn seq04 track 5 vọt lên l/w = 5.37
+car_size_range: {l: [3.0, 6.0], w: [1.4, 2.3], h: [1.2, 2.2]}
+rules_on: [calib_step, moving_only, size_plausible, size_drift, implied_speed, no_support, lidar_span_mismatch, floating_box, point_drop, accel_spike, aspect_ratio_odd]
