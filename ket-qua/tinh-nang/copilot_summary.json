@@ -1,0 +1,152 @@
+{
+  "sequences": {
+    "sequence_01": {
+      "cameras": {
+        "cam01": {
+          "status": "clean"
+        },
+        "cam03": {
+          "status": "calib_fault",
+          "frames": [
+            8,
+            19
+          ],
+          "yaw_fix_deg": -0.9,
+          "before_px": 18.71,
+          "after_px": 2.24
+        },
+        "cam05": {
+          "status": "clean"
+        }
+      },
+      "routed_views": 3
+    },
+    "sequence_02": {
+      "cameras": {
+        "cam01": {
+          "status": "clean"
+        },
+        "cam03": {
+          "status": "clean"
+        },
+        "cam05": {
+          "status": "clean"
+        }
+      },
+      "routed_views": 1
+    },
+    "sequence_03": {
+      "cameras": {
+        "cam01": {
+          "status": "clean"
+        },
+        "cam03": {
+          "status": "clean"
+        },
+        "cam05": {
+          "status": "sync_fault",
+          "frames": [
+            0,
+            11
+          ],
+          "lag_estimate": {
+            "median_ms": 191.2,
+            "iqr_ms": [
+              172.1,
+              212.4
+            ],
+            "samples": 37
+          }
+        }
+      },
+      "routed_views": 4
+    },
+    "sequence_04": {
+      "cameras": {
+        "cam01": {
+          "status": "clean"
+        },
+        "cam03": {
+          "status": "clean"
+        },
+        "cam05": {
+          "status": "clean"
+        }
+      },
+      "routed_views": 2
+    }
+  },
+  "recommended_views": [
+    {
+      "seq": "sequence_01",
+      "frame": 8,
+      "cam": "cam03",
+      "track_id": 1,
+      "why": "Xac nhan calib_step (1.10 deg) tren xe do tai diem bat dau f8"
+    },
+    {
+      "seq": "sequence_01",
+      "frame": 8,
+      "cam": "cam03",
+      "track_id": 10,
+      "why": "Doi chieu xe chay nhanh tai f8 de tach khoi lech dong bo"
+    },
+    {
+      "seq": "sequence_01",
+      "frame": 10,
+      "cam": "cam01",
+      "track_id": 3,
+      "why": "Kiem kich thuoc hop track 3 (size_drift: 25% vs first frames)"
+    },
+    {
+      "seq": "sequence_02",
+      "frame": 10,
+      "cam": "cam01",
+      "track_id": 1,
+      "why": "Spot-check 1 luot xac nhan sequence sach"
+    },
+    {
+      "seq": "sequence_03",
+      "frame": 3,
+      "cam": "cam05",
+      "track_id": 1,
+      "why": "Moc xe do khop anh tren cam05 f3"
+    },
+    {
+      "seq": "sequence_03",
+      "frame": 3,
+      "cam": "cam05",
+      "track_id": 10,
+      "why": "Xac nhan xe chay truot khoi than xe (moving-static 9.7 px) tren cam05"
+    },
+    {
+      "seq": "sequence_03",
+      "frame": 6,
+      "cam": "cam01",
+      "track_id": 2,
+      "why": "Xac nhan lat huong 180 deg track 2 tai f6"
+    },
+    {
+      "seq": "sequence_03",
+      "frame": 12,
+      "cam": "cam01",
+      "track_id": 4,
+      "why": "Kiem 1 luot tai f12 phan biet ID swap vs nhay toa do (84 m/s)"
+    },
+    {
+      "seq": "sequence_04",
+      "frame": 0,
+      "cam": "cam01",
+      "track_id": 5,
+      "why": "Kiem kich thuoc hop track 5 (size_plausible: l=9.50 w=1.77 h=1.50)"
+    },
+    {
+      "seq": "sequence_04",
+      "frame": 7,
+      "cam": "cam01",
+      "track_id": 90,
+      "why": "Xac nhan ghost/floating box track 90 tren cam01 (< 10 pts)"
+    }
+  ],
+  "total_views": 10
+}
