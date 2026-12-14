@@ -1,0 +1,16 @@
+seq,cam,calib_step_frame,sync_signature,flags_confirmed,flags_false,main_root_cause,verdict,condition
+sequence_01,cam01,,khong,2,0,LBL,Rework,"Cảm biến cam01 sạch (med 2.29 px); chỉ sửa chiều dài cuboid track_id=3 đoạn frame 10–19 từ 5.44 m về 4.35 m rồi Release"
+sequence_01,cam03,8,khong,1,0,SNS,Rework,"Release đoạn frame 0–7 (med <= 3.0 px); Rework hiệu chuẩn lại ngoại tham số cam03 từ frame 8–19 (lệch 1.10 deg ~ 19.3 px; bù yaw ~ -0.90 deg) kèm sửa track_id=3 f10–19"
+sequence_01,cam05,,khong,2,0,LBL,Rework,"Cảm biến cam05 sạch (med 2.38 px); chỉ sửa chiều dài cuboid track_id=3 đoạn frame 10–19 từ 5.44 m về 4.35 m rồi Release"
+sequence_02,cam01,,khong,0,0,,Release,
+sequence_02,cam03,,khong,0,0,,Release,
+sequence_02,cam05,,khong,0,0,,Release,
+sequence_03,cam01,,khong,5,0,LBL,Rework,"Cảm biến cam01 sạch (med 1.89 px); xoay lại yaw 180 deg cho track_id=2 ở frame 6–9 và hoán trả ID track_id=4 <-> track_id=6 từ frame 12–19"
+sequence_03,cam03,,khong,5,0,LBL,Rework,"Cảm biến cam03 sạch (med 2.10 px); xoay lại yaw 180 deg cho track_id=2 ở frame 6–9 và hoán trả ID track_id=4 <-> track_id=6 từ frame 12–19"
+sequence_03,cam05,,co,1,0,SNS,Rework,"Căn chỉnh lại đồng bộ timestamp cam05 với LiDAR (moving-static 9.7 px; hệ số dốc a=+2.17 px/(m/s); trễ ~191 ms) và nạp lại nhãn 3D sau khi sửa track 4 <-> 6"
+sequence_04,cam01,,khong,4,0,LBL,Rework,"Cảm biến cam01 sạch (med 2.45 px); co chiều dài track_id=5 frame 0–19 từ 9.50 m về ~4.77 m theo cụm LiDAR và xóa box ma track_id=90 (0 điểm LiDAR) ở frame 4–11"
+sequence_04,cam03,,khong,3,0,LBL,Rework,"Cảm biến cam03 sạch (med 2.24 px; track 90 nằm ngoài góc nhìn cam03); chỉ cần co chiều dài track_id=5 frame 0–19 từ 9.50 m về ~4.77 m rồi Release"
+sequence_04,cam05,,khong,4,0,MDL,Rework,"Cảm biến cam05 sạch (med 2.77 px); xóa box ma track_id=90 (0 điểm LiDAR) chiếu lên cam05 ở frame 4–11 và co chiều dài track_id=5 frame 0–19 về ~4.77 m"
+sequence_05,cam01,,chua_kiem,0,0,chua_kiem,Hold,"Chờ nhận gói day27_holdout_seq05.zip sau khi push tag lock-d27 để chạy fusion_checks_l2.py đúng 1 lần và xác nhận trong quỹ 14 lượt mở ảnh còn lại"
+sequence_05,cam03,,chua_kiem,0,0,chua_kiem,Hold,"Chờ nhận gói day27_holdout_seq05.zip sau khi push tag lock-d27 để chạy fusion_checks_l2.py đúng 1 lần và xác nhận trong quỹ 14 lượt mở ảnh còn lại"
+sequence_05,cam05,,chua_kiem,0,0,chua_kiem,Hold,"Chờ nhận gói day27_holdout_seq05.zip sau khi push tag lock-d27 để chạy fusion_checks_l2.py đúng 1 lần và xác nhận trong quỹ 14 lượt mở ảnh còn lại"
